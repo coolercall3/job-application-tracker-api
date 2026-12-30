@@ -1,5 +1,7 @@
 # Job Application Tracker API
 
+[![API tests](https://github.com/coolercall3/job-application-tracker-api/actions/workflows/tests.yml/badge.svg)](https://github.com/coolercall3/job-application-tracker-api/actions/workflows/tests.yml)
+
 A small, local REST service for recording job applications, moving them through a realistic hiring workflow, and inspecting the history of those changes. It demonstrates Python backend development, request validation, relational modeling, and integration testing. It does **not** apply to jobs or send emails.
 
 ## Features
@@ -140,6 +142,8 @@ The current record and status event are updated in one transaction. `BEGIN IMMED
 ```sh
 python -m unittest discover -v
 ```
+
+GitHub Actions runs the same test command on Python 3.10 and 3.12 for pushes to `main` and pull requests. The workflow installs the declared dependencies and runs `pip check` before the tests; it uses temporary databases and read-only repository permissions.
 
 Tests cover health and OpenAPI exposure, CRUD, input normalization and validation, optional field clearing, lifecycle/history, idempotent retries, invalid transitions, pagination and filters, literal search, SQL injection-like input, cascade deletion, and storage persistence across application restarts. Each test runs with a fresh database in a temporary directory; it never modifies the default database file.
 
