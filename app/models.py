@@ -83,3 +83,9 @@ class ApplicationPage(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+
+class ApplicationSummary(BaseModel):
+    total: int
+    by_status: dict[Status, int]

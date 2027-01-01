@@ -9,7 +9,7 @@ from fastapi import FastAPI, Path, Query, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from app.database import InvalidTransitionError, NotFoundError, Repository
-from app.models import Application, ApplicationCreate, ApplicationPage, ApplicationPatch, Status, StatusChange, StatusEvent
+from app.models import Application, ApplicationCreate, ApplicationPage, ApplicationPatch, ApplicationSummary, Status, StatusChange, StatusEvent
 
 ApplicationID = Annotated[int, Path(ge=1)]
 
@@ -56,6 +56,10 @@ def create_app(database_path: FilePath | str | None = None) -> FastAPI:
         offset: Annotated[int, Query(ge=0)] = 0,
     ):
         return repository.list(status, company, q, limit, offset)
+
+    @api.get("/applications/summary", response_model=ApplicationSummary, tags=["applications"])
+    def summarize_applications():
+        return repository.summary()
 
     @api.get("/applications/{application_id}", response_model=Application, tags=["applications"])
     def get_application(application_id: ApplicationID):

@@ -10,6 +10,7 @@ A small, local REST service for recording job applications, moving them through 
 - Track the lifecycle from saved to applied, screening, interview and offer.
 - Enforce valid status transitions and preserve an ordered history with UTC timestamps.
 - Filter by status and company; search by company or role; paginate results.
+- Get a dashboard-ready count of applications by current lifecycle status.
 - Persist records in SQLite without running a separate database server.
 - Interactive OpenAPI/Swagger documentation and automatic body/query validation.
 
@@ -48,6 +49,7 @@ The service creates `data/tracker.sqlite3` on its first startup. Set `TRACKER_DB
 | GET | `/health` | Basic service availability | 200 |
 | POST | `/applications` | Create an application with `saved` status | 201 |
 | GET | `/applications` | List, filter, search and paginate | 200 |
+| GET | `/applications/summary` | Total applications and counts by current status | 200 |
 | GET | `/applications/{id}` | Fetch one application | 200 |
 | PATCH | `/applications/{id}` | Edit company, role, location or notes | 200 |
 | PATCH | `/applications/{id}/status` | Advance the status | 200 |
@@ -60,6 +62,16 @@ Listing parameters:
 - `company`: partial, case-insensitive company match (SQLite's built-in `lower` provides ASCII case folding).
 - `q`: literal substring search in company/role (not an SQL wildcard).
 - `limit`: 1–100, default 20; `offset`: nonnegative, default 0. Items are ordered newest first, then by descending ID. `total` counts all records matching the filters, not just the current page.
+
+### Status summary
+
+`GET /applications/summary` gives a snapshot of all current application statuses, including zero counts for categories with no applications. It counts records, not historical status events; after an application moves or is deleted the totals reflect the new state. No listing filters or pagination apply to this endpoint.
+
+```json
+{"total":3,"by_status":{"saved":1,"applied":0,"screening":0,"interview":1,"offer":0,"accepted":0,"rejected":0,"withdrawn":1}}
+```
+
+The repository uses one SQL `GROUP BY` query, then fills missing statuses with zero. The fixed route is registered before the dynamic application ID route.
 
 ### Example workflow (fictional data)
 
@@ -96,6 +108,8 @@ curl -X PATCH http://127.0.0.1:8000/applications/1 \
   -H 'Content-Type: application/json' -d '{"notes":"Waiting for recruiter feedback"}'
 
 curl 'http://127.0.0.1:8000/applications?status=applied&company=example&limit=5'
+
+curl http://127.0.0.1:8000/applications/summary
 
 curl http://127.0.0.1:8000/applications/1/history
 
@@ -145,7 +159,7 @@ python -m unittest discover -v
 
 GitHub Actions runs the same test command on Python 3.10 and 3.12 for pushes to `main` and pull requests. The workflow installs the declared dependencies and runs `pip check` before the tests; it uses temporary databases and read-only repository permissions.
 
-Tests cover health and OpenAPI exposure, CRUD, input normalization and validation, optional field clearing, lifecycle/history, idempotent retries, invalid transitions, pagination and filters, literal search, SQL injection-like input, cascade deletion, and storage persistence across application restarts. Each test runs with a fresh database in a temporary directory; it never modifies the default database file.
+Tests cover health and OpenAPI exposure, CRUD, input normalization and validation, optional field clearing, lifecycle/history, idempotent retries, invalid transitions, pagination and filters, current-status summary, literal search, SQL injection-like input, cascade deletion, and storage persistence across application restarts. Each test runs with a fresh database in a temporary directory; it never modifies the default database file.
 
 ## Design trade-offs and next steps
 

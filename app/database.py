@@ -122,6 +122,14 @@ class Repository:
             ).fetchall()
             return {"items": [dict(row) for row in rows], "total": total, "offset": offset, "limit": limit}
 
+    def summary(self) -> dict:
+        # One aggregate query gives the current status of every application.
+        with self.connection() as connection:
+            counts = {status.value: 0 for status in Status}
+            for row in connection.execute("SELECT status, COUNT(*) AS count FROM applications GROUP BY status"):
+                counts[row["status"]] = row["count"]
+            return {"total": sum(counts.values()), "by_status": counts}
+
     def update(self, application_id: int, data: dict) -> dict:
         # Only schema-controlled column names can be interpolated in this query.
         updates = {name: value for name, value in data.items() if name in {"company", "role", "location", "notes"}}

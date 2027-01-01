@@ -107,6 +107,23 @@ class TrackerAPITest(unittest.TestCase):
         for key, value in [("limit", 0), ("offset", -1), ("status", "invalid"), ("limit", 101)]:
             self.assertEqual(self.client.get("/applications", params={key: value}).status_code, 422)
 
+    def test_summary_counts_current_status_and_empty_categories(self):
+        expected = {name: 0 for name in ("saved", "applied", "screening", "interview", "offer", "accepted", "rejected", "withdrawn")}
+        response = self.client.get("/applications/summary")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"total": 0, "by_status": expected})
+        first = self.create()
+        second = self.create()
+        self.create()
+        self.assertEqual(self.move(first["id"], "applied").status_code, 200)
+        self.assertEqual(self.move(first["id"], "interview").status_code, 200)
+        self.assertEqual(self.move(second["id"], "withdrawn").status_code, 200)
+        expected.update(saved=1, interview=1, withdrawn=1)
+        self.assertEqual(self.client.get("/applications/summary").json(), {"total": 3, "by_status": expected})
+        self.assertEqual(self.client.delete(f"/applications/{second['id']}").status_code, 204)
+        expected["withdrawn"] = 0
+        self.assertEqual(self.client.get("/applications/summary").json(), {"total": 2, "by_status": expected})
+
     def test_search_literals_and_sql_injection(self):
         literal = self.create(company="100% Fictional", role="Data_Engineer")
         self.create(company="Sample Company", role="Data Engineer")
